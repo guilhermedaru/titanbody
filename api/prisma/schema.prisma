@@ -1,0 +1,302 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  root
+  instructor
+  student
+}
+
+enum PricingType {
+  monthly
+  hourly
+  hourly_with_reposition
+}
+
+enum DurationUnit {
+  weeks
+  cycles
+}
+
+enum ModuleKey {
+  basic
+  gain_control
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         Role
+  name         String
+  active       Boolean  @default(true)
+  tenantId     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant     Instructor? @relation("TenantUsers", fields: [tenantId], references: [id])
+  instructor Instructor? @relation("InstructorUser")
+  student    Student?
+
+  @@index([tenantId])
+  @@index([role])
+}
+
+model Instructor {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User              @relation("InstructorUser", fields: [userId], references: [id])
+  users        User[]            @relation("TenantUsers")
+  students     Student[]
+  exercises    Exercise[]
+  programs     TrainingProgram[]
+  entitlements Entitlement[]
+  medicalTemplates MedicalTemplate[]
+  checkIns     CheckIn[]
+  pricingHistory PricingHistory[]
+}
+
+model Entitlement {
+  id           String    @id @default(cuid())
+  tenantId     String
+  module       ModuleKey
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+
+  tenant Instructor @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, module])
+}
+
+model Student {
+  id               String      @id @default(cuid())
+  tenantId         String
+  userId           String      @unique
+  name             String
+  birthday         DateTime
+  cpf              String
+  phone            String
+  whatsapp         String
+  address          String
+  trainingLocation String
+  pricingType      PricingType
+  pricingValue     Decimal     @db.Decimal(10, 2)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  tenant         Instructor       @relation(fields: [tenantId], references: [id])
+  user           User             @relation(fields: [userId], references: [id])
+  pricingHistory PricingHistory[]
+  programs       TrainingProgram[]
+  medicalRecords MedicalRecord[]
+  checkIns       CheckIn[]
+  missedClasses  MissedClass[]
+  measurements   BodyMeasurement[]
+
+  @@unique([tenantId, cpf])
+  @@index([tenantId])
+}
+
+model PricingHistory {
+  id          String      @id @default(cuid())
+  tenantId    String
+  studentId   String
+  pricingType PricingType
+  value       Decimal     @db.Decimal(10, 2)
+  effectiveAt DateTime    @default(now())
+  note        String?
+
+  tenant  Instructor @relation(fields: [tenantId], references: [id])
+  student Student    @relation(fields: [studentId], references: [id])
+
+  @@index([tenantId, studentId])
+}
+
+model MuscleGroup {
+  id       String  @id @default(cuid())
+  name     String
+  parentId String?
+  level    Int // 1 or 2
+
+  parent   MuscleGroup?  @relation("MuscleHierarchy", fields: [parentId], references: [id])
+  children MuscleGroup[] @relation("MuscleHierarchy")
+  exercises Exercise[]
+
+  @@unique([name, parentId])
+  @@index([parentId])
+  @@index([level])
+}
+
+model Exercise {
+  id          String  @id @default(cuid())
+  name        String
+  description String
+  gifUrl      String?
+  /// null = global catalog; set = tenant custom
+  tenantId    String?
+  muscleGroupId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Instructor? @relation(fields: [tenantId], references: [id])
+  muscleGroup MuscleGroup @relation(fields: [muscleGroupId], references: [id])
+  items       TrainingListItem[]
+
+  @@index([tenantId])
+  @@index([muscleGroupId])
+}
+
+model MedicalTemplate {
+  id        String   @id @default(cuid())
+  /// null = system default checklist
+  tenantId  String?
+  name      String
+  schemaJson Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Instructor?     @relation(fields: [tenantId], references: [id])
+  records MedicalRecord[]
+
+  @@index([tenantId])
+}
+
+model MedicalRecord {
+  id         String   @id @default(cuid())
+  tenantId   String
+  studentId  String
+  templateId String
+  answersJson Json
+  recordedAt DateTime @default(now())
+
+  student  Student         @relation(fields: [studentId], references: [id])
+  template MedicalTemplate @relation(fields: [templateId], references: [id])
+
+  @@index([tenantId, studentId])
+}
+
+model TrainingProgram {
+  id           String       @id @default(cuid())
+  tenantId     String
+  studentId    String
+  name         String
+  durationUnit DurationUnit
+  durationValue Int
+  dueDate      DateTime?
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  tenant  Instructor     @relation(fields: [tenantId], references: [id])
+  student Student        @relation(fields: [studentId], references: [id])
+  lists   TrainingList[]
+
+  @@index([tenantId])
+  @@index([studentId])
+  @@index([dueDate])
+}
+
+model TrainingList {
+  id        String   @id @default(cuid())
+  programId String
+  label     String // A, B, C, D...
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  program     TrainingProgram      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  items       TrainingListItem[]
+  completions ListCompletion[]
+
+  @@unique([programId, label])
+}
+
+model TrainingListItem {
+  id         String  @id @default(cuid())
+  listId     String
+  exerciseId String
+  series     Int
+  reps       String // e.g. "10" or "10-10-8-6-4"
+  comment    String?
+  sortOrder  Int     @default(0)
+
+  list     TrainingList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  exercise Exercise     @relation(fields: [exerciseId], references: [id])
+
+  @@index([listId])
+}
+
+model ListCompletion {
+  id          String   @id @default(cuid())
+  listId      String
+  confirmedBy String // user id
+  confirmedAt DateTime @default(now())
+  note        String?
+
+  list TrainingList @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@index([listId])
+}
+
+/// Phase 2 stubs — schema ready, not fully wired in Phase 1
+model CheckIn {
+  id           String   @id @default(cuid())
+  tenantId     String
+  studentId    String
+  instructorId String
+  checkedInAt  DateTime @default(now())
+  latitude     Float?
+  longitude    Float?
+  isReposition Boolean  @default(false)
+  missedClassId String? @unique
+
+  tenant      Instructor   @relation(fields: [tenantId], references: [id])
+  student     Student      @relation(fields: [studentId], references: [id])
+  missedClass MissedClass? @relation(fields: [missedClassId], references: [id])
+
+  @@index([tenantId, studentId])
+}
+
+model MissedClass {
+  id             String   @id @default(cuid())
+  tenantId       String
+  studentId      String
+  missedAt       DateTime
+  repositionAt   DateTime?
+  repositioned   Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  student Student  @relation(fields: [studentId], references: [id])
+  checkIn CheckIn?
+
+  @@index([tenantId, studentId])
+}
+
+model BodyMeasurement {
+  id         String   @id @default(cuid())
+  tenantId   String
+  studentId  String
+  recordedAt DateTime @default(now())
+  metricsJson Json
+
+  student Student @relation(fields: [studentId], references: [id])
+
+  @@index([tenantId, studentId])
+}
+
+model NotificationLog {
+  id        String   @id @default(cuid())
+  channel   String   @default("whatsapp_stub")
+  to        String
+  payload   Json
+  createdAt DateTime @default(now())
+}
