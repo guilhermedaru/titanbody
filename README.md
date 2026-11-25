@@ -4,26 +4,32 @@ Personal training and consulting platform focused on wellbeing, health, and succ
 
 **Stack:** NestJS + Prisma API, PostgreSQL, Next.js (App Router) web, Flutter apps (stubs in Phase 0/1).
 
-## Phase 0 + Phase 1 (this branch)
+## Phases on this branch (0–2)
 
-Foundations + basic instructor vertical:
+### Phase 0 + 1 — foundations + instructor vertical
 
 - Monorepo layout (`api/`, `web/`, `apps/` stubs)
 - Auth (JWT) with roles `root` | `instructor` | `student` and multi-tenant `tenant_id`
-- Prisma schema for users, tenants/instructors, students, muscle groups, exercises, pricing stubs, medical stubs, training programs, attendance stubs
 - Student CRUD with generated access credentials
 - Global + custom exercises with L1/L2 muscle filters
-- Training program CRUD (lists, series/reps/comments, weeks/cycles, completion counting, due-date alerts)
-- Instructor + student web portals with brand tokens
-- WhatsApp notification **stub** (logs payloads, no real sends)
+- Training program CRUD (lists/series/reps, weeks|cycles, completions, due-date alerts)
+- Instructor + student portals with brand tokens
+- WhatsApp **stub** (logs payloads)
+
+### Phase 2 — pricing + attendance
+
+- Pricing history & control (monthly / hourly / with reposition); instructor pricing UI
+- Check-in with instructor id, datetime, geolocation (browser geo + manual lat/lng fallback)
+- Miss & reposition flows when pricing is `hourly_with_reposition`
+- Student portal: check-ins, missed classes, repositions
 
 ### Deferred (later phases)
 
-- Attendance / check-in geolocation, miss/reposition flows
 - Gain Control measurements module
 - Flutter app polish (folders are stubs only)
 - Commercial hotpage / module upgrades
 - Real WhatsApp provider
+- Medical templates/records UI
 
 ## Prerequisites
 

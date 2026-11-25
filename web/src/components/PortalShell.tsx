@@ -49,12 +49,14 @@ export function PortalShell({ area, children }: Props) {
       ? [
           { href: '/instructor', label: 'Overview' },
           { href: '/instructor/students', label: 'Students' },
+          { href: '/instructor/attendance', label: 'Attendance' },
           { href: '/instructor/exercises', label: 'Exercises' },
           { href: '/instructor/programs', label: 'Programs' },
         ]
       : [
           { href: '/student', label: 'Home' },
           { href: '/student/programs', label: 'My programs' },
+          { href: '/student/attendance', label: 'Attendance' },
         ];
 
   return (

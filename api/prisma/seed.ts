@@ -26,8 +26,10 @@ async function main() {
   await prisma.student.deleteMany();
   await prisma.entitlement.deleteMany();
   await prisma.medicalTemplate.deleteMany();
-  await prisma.user.deleteMany();
+  // Break User ↔ Instructor circular FKs
+  await prisma.user.updateMany({ data: { tenantId: null } });
   await prisma.instructor.deleteMany();
+  await prisma.user.deleteMany();
   await prisma.muscleGroup.deleteMany();
 
   const legs = await prisma.muscleGroup.create({
@@ -165,19 +167,81 @@ async function main() {
       whatsapp: '11999990001',
       address: 'Rua das Palmeiras, 100 — São Paulo, SP',
       trainingLocation: 'Studio Cypress',
-      pricingType: PricingType.monthly,
-      pricingValue: 450,
+      pricingType: PricingType.hourly_with_reposition,
+      pricingValue: 480,
     },
   });
+  const priorPricing = new Date();
+  priorPricing.setMonth(priorPricing.getMonth() - 2);
   await prisma.pricingHistory.create({
     data: {
       tenantId: instructor.id,
       studentId: student.id,
       pricingType: PricingType.monthly,
       value: 450,
-      note: 'Seed initial pricing',
+      effectiveAt: priorPricing,
+      note: 'Seed initial monthly pricing',
     },
   });
+  await prisma.pricingHistory.create({
+    data: {
+      tenantId: instructor.id,
+      studentId: student.id,
+      pricingType: PricingType.hourly_with_reposition,
+      value: 480,
+      note: 'Upgraded to plan with reposition',
+    },
+  });
+
+  const missedAt = new Date();
+  missedAt.setDate(missedAt.getDate() - 5);
+  const openMiss = await prisma.missedClass.create({
+    data: {
+      tenantId: instructor.id,
+      studentId: student.id,
+      missedAt,
+      repositionAt: null,
+      repositioned: false,
+    },
+  });
+
+  const olderMiss = new Date();
+  olderMiss.setDate(olderMiss.getDate() - 20);
+  const olderReposition = new Date();
+  olderReposition.setDate(olderReposition.getDate() - 12);
+  const closedMiss = await prisma.missedClass.create({
+    data: {
+      tenantId: instructor.id,
+      studentId: student.id,
+      missedAt: olderMiss,
+      repositionAt: olderReposition,
+      repositioned: true,
+    },
+  });
+  await prisma.checkIn.create({
+    data: {
+      tenantId: instructor.id,
+      studentId: student.id,
+      instructorId: instructor.id,
+      checkedInAt: olderReposition,
+      latitude: -23.5505,
+      longitude: -46.6333,
+      isReposition: true,
+      missedClassId: closedMiss.id,
+    },
+  });
+  await prisma.checkIn.create({
+    data: {
+      tenantId: instructor.id,
+      studentId: student.id,
+      instructorId: instructor.id,
+      checkedInAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      latitude: -23.5505,
+      longitude: -46.6333,
+      isReposition: false,
+    },
+  });
+  console.log(`  Open missed class id: ${openMiss.id}`);
 
   const due = new Date();
   due.setDate(due.getDate() + 21);

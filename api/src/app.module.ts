@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module';
 import { StudentsModule } from './students/students.module';
 import { ExercisesModule } from './exercises/exercises.module';
 import { ProgramsModule } from './programs/programs.module';
+import { AttendanceModule } from './attendance/attendance.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { HealthController } from './health.controller';
 
@@ -16,6 +17,7 @@ import { HealthController } from './health.controller';
     StudentsModule,
     ExercisesModule,
     ProgramsModule,
+    AttendanceModule,
     NotificationsModule,
   ],
   controllers: [HealthController],

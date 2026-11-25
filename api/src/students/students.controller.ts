@@ -13,6 +13,7 @@ import { Role } from '@prisma/client';
 import { StudentsService } from './students.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
+import { UpdatePricingDto } from './dto/update-pricing.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -37,6 +38,26 @@ export class StudentsController {
     @Query('tenantId') tenantId?: string,
   ) {
     return this.students.findAll(user, tenantId);
+  }
+
+  @Get(':id/pricing-history')
+  @Roles(Role.instructor, Role.root, Role.student)
+  pricingHistory(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Query('tenantId') tenantId?: string,
+  ) {
+    return this.students.pricingHistory(user, id, tenantId);
+  }
+
+  @Patch(':id/pricing')
+  @Roles(Role.instructor, Role.root)
+  updatePricing(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: UpdatePricingDto,
+  ) {
+    return this.students.updatePricing(user, id, dto);
   }
 
   @Get(':id')

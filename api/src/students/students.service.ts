@@ -12,6 +12,7 @@ import { requireTenantId } from '../auth/tenant.util';
 import { WhatsAppStubService } from '../notifications/whatsapp-stub.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
+import { UpdatePricingDto } from './dto/update-pricing.dto';
 
 function slugify(name: string): string {
   return name
@@ -171,6 +172,37 @@ export class StudentsService {
         });
       }
       return updated;
+    });
+  }
+
+  async pricingHistory(user: AuthUser, id: string, tenantIdQuery?: string) {
+    await this.findOne(user, id, tenantIdQuery);
+    return this.prisma.pricingHistory.findMany({
+      where: { studentId: id },
+      orderBy: { effectiveAt: 'desc' },
+    });
+  }
+
+  async updatePricing(user: AuthUser, id: string, dto: UpdatePricingDto) {
+    const existing = await this.findOne(user, id, dto.tenantId);
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.student.update({
+        where: { id },
+        data: {
+          pricingType: dto.pricingType,
+          pricingValue: dto.pricingValue,
+        },
+      });
+      const history = await tx.pricingHistory.create({
+        data: {
+          tenantId: existing.tenantId,
+          studentId: id,
+          pricingType: dto.pricingType,
+          value: dto.pricingValue,
+          note: dto.note ?? 'Pricing updated by instructor',
+        },
+      });
+      return { student: updated, history };
     });
   }
 

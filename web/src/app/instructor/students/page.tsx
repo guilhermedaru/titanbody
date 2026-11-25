@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 
 type Student = {
@@ -150,7 +151,13 @@ export default function StudentsPage() {
                   {s.pricingType} · {String(s.pricingValue)}
                 </td>
                 <td>{s.trainingLocation}</td>
-                <td>
+                <td className="row">
+                  <Link
+                    className="btn ghost"
+                    href={`/instructor/students/${s.id}/pricing`}
+                  >
+                    Pricing
+                  </Link>
                   <button
                     type="button"
                     className="ghost"
