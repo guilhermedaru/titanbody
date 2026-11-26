@@ -105,7 +105,12 @@ export class StudentsService {
   }
 
   async findOne(user: AuthUser, id: string, tenantIdQuery?: string) {
-    const student = await this.prisma.student.findUnique({ where: { id } });
+    const student = await this.prisma.student.findUnique({
+      where: { id },
+      include: {
+        user: { select: { id: true, email: true, name: true, active: true } },
+      },
+    });
     if (!student) {
       throw new NotFoundException('Student not found');
     }

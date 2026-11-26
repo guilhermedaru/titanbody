@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 
 type Student = { id: string; name: string };
@@ -74,8 +75,17 @@ export default function InstructorGainControlPage() {
     );
     setMeasurements(list.measurements);
     if (list.measurements.length >= 2) {
-      setFromId(list.measurements[list.measurements.length - 1].id);
-      setToId(list.measurements[0].id);
+      // API list is newest-first: initial = last, latest = first
+      const initial = list.measurements[list.measurements.length - 1].id;
+      const latest = list.measurements[0].id;
+      setFromId(initial);
+      setToId(latest);
+      const res = await api<CompareResult>(
+        `/gain-control/compare?studentId=${sid}`,
+      );
+      setCompare(res.comparison);
+    } else {
+      setCompare(null);
     }
   }
 
@@ -146,7 +156,11 @@ export default function InstructorGainControlPage() {
     <div>
       <section className="hero-panel">
         <h1>Gain Control</h1>
-        <p>Record measurements over time and compare periods with deltas.</p>
+        <p>
+          Toggle the module and jump into a{' '}
+          <Link href="/instructor/students">student profile</Link> for
+          per-student history. Default comparison there is initial → latest.
+        </p>
       </section>
 
       <div className="panel row">
@@ -191,6 +205,13 @@ export default function InstructorGainControlPage() {
                   ))}
                 </select>
               </label>
+              {studentId ? (
+                <p className="muted">
+                  <Link href={`/instructor/students/${studentId}`}>
+                    Open student profile →
+                  </Link>
+                </p>
+              ) : null}
               {METRIC_FIELDS.map(([key, label]) => (
                 <label key={key}>
                   {label}
@@ -234,6 +255,9 @@ export default function InstructorGainControlPage() {
 
           <div className="panel">
             <h2>Compare periods</h2>
+            <p className="muted">
+              Defaults to initial measurement → latest. Adjust if needed.
+            </p>
             <form className="stack" onSubmit={onCompare}>
               <label>
                 From
