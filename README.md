@@ -30,9 +30,14 @@ Personal training and consulting platform focused on wellbeing, health, and succ
 - Flutter student app: profile, programs, attendance, medical; Gain Control tab inactive when module off
 - `GET /entitlements/me` for module gating
 
+### Phase 4 — Gain Control
+
+- Body measurements over time; period comparison with delta column
+- Entitlement flag per tenant (`PATCH /entitlements/modules`); seed coach with module ON + basic-only coach OFF
+- Web + Flutter instructor/student UIs (inactive when not entitled)
+
 ### Deferred (later phases)
 
-- Gain Control measurements module (UI placeholder only)
 - Commercial hotpage / module upgrades
 - Real WhatsApp provider
 - Full Flutter device builds (Android SDK / cmake not required for source; `flutter analyze` locally)

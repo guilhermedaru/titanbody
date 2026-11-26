@@ -25,7 +25,10 @@ class _HomeShellState extends State<HomeShell> {
       ProgramsScreen(api: session.api),
       AttendanceScreen(api: session.api),
       MedicalScreen(api: session.api),
-      GainControlScreen(active: session.modules['gain_control'] == true),
+      GainControlScreen(
+        api: session.api,
+        active: session.modules['gain_control'] == true,
+      ),
     ];
     final titles = ['Profile', 'Programs', 'Attendance', 'Medical', 'Gain'];
 

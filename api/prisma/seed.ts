@@ -133,7 +133,7 @@ async function main() {
   await prisma.entitlement.createMany({
     data: [
       { tenantId: instructor.id, module: ModuleKey.basic, active: true },
-      { tenantId: instructor.id, module: ModuleKey.gain_control, active: false },
+      { tenantId: instructor.id, module: ModuleKey.gain_control, active: true },
     ],
   });
 
@@ -287,6 +287,73 @@ async function main() {
     },
   });
 
+  const jan = new Date();
+  jan.setMonth(jan.getMonth() - 2);
+  const feb = new Date();
+  feb.setMonth(feb.getMonth() - 1);
+  await prisma.bodyMeasurement.create({
+    data: {
+      tenantId: instructor.id,
+      studentId: student.id,
+      recordedAt: jan,
+      metricsJson: {
+        weightKg: 82.4,
+        chestCm: 102,
+        waistCm: 88,
+        leftArmCm: 34.5,
+        rightArmCm: 34.8,
+        leftThighCm: 58,
+        rightThighCm: 58.2,
+        bodyFatPct: 18.5,
+      },
+    },
+  });
+  await prisma.bodyMeasurement.create({
+    data: {
+      tenantId: instructor.id,
+      studentId: student.id,
+      recordedAt: feb,
+      metricsJson: {
+        weightKg: 80.1,
+        chestCm: 104,
+        waistCm: 85,
+        leftArmCm: 35.2,
+        rightArmCm: 35.5,
+        leftThighCm: 57.5,
+        rightThighCm: 57.6,
+        bodyFatPct: 16.8,
+      },
+    },
+  });
+
+  // Second instructor WITHOUT Gain Control (for entitlement contrast)
+  const coach2Hash = await bcrypt.hash('Coach123!', 10);
+  const coach2User = await prisma.user.create({
+    data: {
+      email: 'coach.basic@titanbody.local',
+      passwordHash: coach2Hash,
+      role: Role.instructor,
+      name: 'Basic-Only Coach',
+    },
+  });
+  const instructor2 = await prisma.instructor.create({
+    data: { userId: coach2User.id },
+  });
+  await prisma.user.update({
+    where: { id: coach2User.id },
+    data: { tenantId: instructor2.id },
+  });
+  await prisma.entitlement.createMany({
+    data: [
+      { tenantId: instructor2.id, module: ModuleKey.basic, active: true },
+      {
+        tenantId: instructor2.id,
+        module: ModuleKey.gain_control,
+        active: false,
+      },
+    ],
+  });
+
   const due = new Date();
   due.setDate(due.getDate() + 21);
 
@@ -337,7 +404,8 @@ async function main() {
 
   console.log('Seed complete.');
   console.log('  root@titanbody.local / Root123!');
-  console.log('  coach@titanbody.local / Coach123!');
+  console.log('  coach@titanbody.local / Coach123!  (Gain Control ON)');
+  console.log('  coach.basic@titanbody.local / Coach123!  (Gain Control OFF)');
   console.log('  aluno@titanbody.local / Aluno123!');
 }
 

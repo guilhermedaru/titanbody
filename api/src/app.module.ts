@@ -8,6 +8,7 @@ import { ProgramsModule } from './programs/programs.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { MedicalModule } from './medical/medical.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
+import { GainControlModule } from './gain-control/gain-control.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { HealthController } from './health.controller';
 
@@ -22,6 +23,7 @@ import { HealthController } from './health.controller';
     AttendanceModule,
     MedicalModule,
     EntitlementsModule,
+    GainControlModule,
     NotificationsModule,
   ],
   controllers: [HealthController],

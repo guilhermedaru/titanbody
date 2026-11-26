@@ -51,6 +51,7 @@ export function PortalShell({ area, children }: Props) {
           { href: '/instructor/students', label: 'Students' },
           { href: '/instructor/attendance', label: 'Attendance' },
           { href: '/instructor/medical', label: 'Medical' },
+          { href: '/instructor/gain-control', label: 'Gain Control' },
           { href: '/instructor/exercises', label: 'Exercises' },
           { href: '/instructor/programs', label: 'Programs' },
         ]
@@ -59,6 +60,7 @@ export function PortalShell({ area, children }: Props) {
           { href: '/student/programs', label: 'My programs' },
           { href: '/student/attendance', label: 'Attendance' },
           { href: '/student/medical', label: 'Medical' },
+          { href: '/student/gain-control', label: 'Gain Control' },
         ];
 
   return (
