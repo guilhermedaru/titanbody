@@ -23,13 +23,19 @@ Personal training and consulting platform focused on wellbeing, health, and succ
 - Miss & reposition flows when pricing is `hourly_with_reposition`
 - Student portal: check-ins, missed classes, repositions
 
+### Phase 3 — medical + Flutter apps
+
+- Medical history: default checklist, instructor custom templates, multiple records per student; instructor + student web UIs
+- Flutter instructor app: auth, students, exercises, programs, attendance, medical
+- Flutter student app: profile, programs, attendance, medical; Gain Control tab inactive when module off
+- `GET /entitlements/me` for module gating
+
 ### Deferred (later phases)
 
-- Gain Control measurements module
-- Flutter app polish (folders are stubs only)
+- Gain Control measurements module (UI placeholder only)
 - Commercial hotpage / module upgrades
 - Real WhatsApp provider
-- Medical templates/records UI
+- Full Flutter device builds (Android SDK / cmake not required for source; `flutter analyze` locally)
 
 ## Prerequisites
 

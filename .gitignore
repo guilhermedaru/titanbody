@@ -17,3 +17,8 @@ apps/**/build/
 .idea/
 .vscode/
 *.tsbuildinfo
+
+.dart_tool/
+**/.dart_tool/
+**/build/
+*.iml

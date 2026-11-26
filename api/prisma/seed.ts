@@ -87,7 +87,7 @@ async function main() {
     },
   });
 
-  await prisma.medicalTemplate.create({
+  const defaultTemplate = await prisma.medicalTemplate.create({
     data: {
       tenantId: null,
       name: 'Default intake checklist',
@@ -135,6 +135,21 @@ async function main() {
       { tenantId: instructor.id, module: ModuleKey.basic, active: true },
       { tenantId: instructor.id, module: ModuleKey.gain_control, active: false },
     ],
+  });
+
+  const customTemplate = await prisma.medicalTemplate.create({
+    data: {
+      tenantId: instructor.id,
+      name: 'Studio Cypress intake',
+      schemaJson: {
+        items: [
+          'Joint pain',
+          'Sleep quality',
+          'Stress level',
+          'Dietary restrictions',
+        ],
+      },
+    },
   });
 
   await prisma.exercise.create({
@@ -242,6 +257,35 @@ async function main() {
     },
   });
   console.log(`  Open missed class id: ${openMiss.id}`);
+
+  await prisma.medicalRecord.create({
+    data: {
+      tenantId: instructor.id,
+      studentId: student.id,
+      templateId: defaultTemplate.id,
+      answersJson: {
+        'Recent injuries': 'None',
+        'Chronic conditions': 'Mild asthma',
+        Medications: 'Inhaler as needed',
+        'Surgery history': 'No',
+        'Physician clearance': 'Yes — 2026-01',
+      },
+      recordedAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+    },
+  });
+  await prisma.medicalRecord.create({
+    data: {
+      tenantId: instructor.id,
+      studentId: student.id,
+      templateId: customTemplate.id,
+      answersJson: {
+        'Joint pain': 'Left knee after runs',
+        'Sleep quality': '6–7h',
+        'Stress level': 'Moderate',
+        'Dietary restrictions': 'Lactose intolerant',
+      },
+    },
+  });
 
   const due = new Date();
   due.setDate(due.getDate() + 21);

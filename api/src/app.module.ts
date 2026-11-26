@@ -6,6 +6,8 @@ import { StudentsModule } from './students/students.module';
 import { ExercisesModule } from './exercises/exercises.module';
 import { ProgramsModule } from './programs/programs.module';
 import { AttendanceModule } from './attendance/attendance.module';
+import { MedicalModule } from './medical/medical.module';
+import { EntitlementsModule } from './entitlements/entitlements.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { HealthController } from './health.controller';
 
@@ -18,6 +20,8 @@ import { HealthController } from './health.controller';
     ExercisesModule,
     ProgramsModule,
     AttendanceModule,
+    MedicalModule,
+    EntitlementsModule,
     NotificationsModule,
   ],
   controllers: [HealthController],
