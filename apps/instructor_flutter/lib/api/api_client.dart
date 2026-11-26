@@ -72,6 +72,14 @@ class ApiClient {
     return _decode(res);
   }
 
+  Future<dynamic> delete(String path) async {
+    final res = await http.delete(
+      Uri.parse('$baseUrl$path'),
+      headers: _headers(),
+    );
+    return _decode(res);
+  }
+
   Map<String, String> _headers() => {
         'Content-Type': 'application/json',
         if (_token != null) 'Authorization': 'Bearer $_token',

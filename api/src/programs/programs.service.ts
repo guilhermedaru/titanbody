@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/auth.types';
 import { requireTenantId } from '../auth/tenant.util';
 import { CreateProgramDto } from './dto/create-program.dto';
+import { UpdateProgramDto } from './dto/update-program.dto';
 const DUE_ALERT_DAYS = 7;
 
 @Injectable()
@@ -92,6 +93,56 @@ export class ProgramsService {
     }
     await this.assertProgramAccess(user, program, tenantIdQuery);
     return this.withProgress(program);
+  }
+
+  async update(user: AuthUser, id: string, dto: UpdateProgramDto) {
+    if (user.role === Role.student) {
+      throw new ForbiddenException();
+    }
+    const existing = await this.findOne(user, id, dto.tenantId);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.trainingProgram.update({
+        where: { id: existing.id },
+        data: {
+          ...(dto.name !== undefined ? { name: dto.name } : {}),
+          ...(dto.durationUnit !== undefined
+            ? { durationUnit: dto.durationUnit }
+            : {}),
+          ...(dto.durationValue !== undefined
+            ? { durationValue: dto.durationValue }
+            : {}),
+          ...(dto.dueDate !== undefined
+            ? { dueDate: new Date(dto.dueDate) }
+            : {}),
+          ...(dto.active !== undefined ? { active: dto.active } : {}),
+        },
+      });
+
+      if (dto.lists) {
+        await tx.trainingList.deleteMany({ where: { programId: existing.id } });
+        for (const [idx, list] of dto.lists.entries()) {
+          await tx.trainingList.create({
+            data: {
+              programId: existing.id,
+              label: list.label,
+              sortOrder: list.sortOrder ?? idx,
+              items: {
+                create: list.items.map((item, itemIdx) => ({
+                  exerciseId: item.exerciseId,
+                  series: item.series,
+                  reps: item.reps,
+                  comment: item.comment,
+                  sortOrder: item.sortOrder ?? itemIdx,
+                })),
+              },
+            },
+          });
+        }
+      }
+    });
+
+    return this.findOne(user, id, dto.tenantId);
   }
 
   async remove(user: AuthUser, id: string, tenantIdQuery?: string) {
