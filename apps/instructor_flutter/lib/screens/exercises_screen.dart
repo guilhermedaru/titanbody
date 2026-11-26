@@ -24,8 +24,13 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   }
 
   Future<void> _loadGroups() async {
-    final mg = await widget.api.get('/muscle-groups') as List<dynamic>;
-    setState(() => groups = mg.cast<Map<String, dynamic>>());
+    try {
+      final mg = await widget.api.get('/muscle-groups') as List<dynamic>;
+      if (!mounted) return;
+      setState(() => groups = mg.cast<Map<String, dynamic>>());
+    } catch (_) {
+      // Keep screen usable if API is briefly unreachable.
+    }
   }
 
   Future<List<dynamic>> _load() async {

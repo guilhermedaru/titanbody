@@ -7,6 +7,10 @@ import 'screens/home_shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Keep the desktop window alive on async API errors.
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+  };
   runApp(const InstructorApp());
 }
 
