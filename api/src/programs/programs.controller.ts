@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -11,6 +12,7 @@ import {
 import { Role } from '@prisma/client';
 import { ProgramsService } from './programs.service';
 import { CreateProgramDto } from './dto/create-program.dto';
+import { UpdateProgramDto } from './dto/update-program.dto';
 import { CompleteListDto } from './dto/complete-list.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -57,6 +59,16 @@ export class ProgramsController {
     @Query('tenantId') tenantId?: string,
   ) {
     return this.programs.findOne(user, id, tenantId);
+  }
+
+  @Patch(':id')
+  @Roles(Role.instructor, Role.root)
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateProgramDto,
+  ) {
+    return this.programs.update(user, id, dto);
   }
 
   @Delete(':id')

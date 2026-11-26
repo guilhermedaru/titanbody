@@ -27,17 +27,26 @@ class _HomeShellState extends State<HomeShell> {
     'Gain',
   ];
 
+  Widget _page(SessionController session) {
+    switch (index) {
+      case 0:
+        return StudentsScreen(api: session.api);
+      case 1:
+        return ExercisesScreen(api: session.api);
+      case 2:
+        return ProgramsScreen(api: session.api);
+      case 3:
+        return AttendanceScreen(api: session.api);
+      case 4:
+        return MedicalScreen(api: session.api);
+      default:
+        return GainControlScreen(api: session.api);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SessionController>();
-    final pages = [
-      StudentsScreen(api: session.api),
-      ExercisesScreen(api: session.api),
-      ProgramsScreen(api: session.api),
-      AttendanceScreen(api: session.api),
-      MedicalScreen(api: session.api),
-      GainControlScreen(api: session.api),
-    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -50,7 +59,8 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      body: pages[index],
+      // Build only the active tab so screens don't hit the API until opened.
+      body: _page(session),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         onDestinationSelected: (i) => setState(() => index = i),
