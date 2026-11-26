@@ -72,9 +72,14 @@ export default function StudentPricingPage() {
       <section className="hero-panel">
         <h1>Pricing — {student?.name ?? '…'}</h1>
         <p>View history and update charge type/value over time.</p>
-        <Link className="btn ghost" href="/instructor/students">
-          ← Students
-        </Link>
+        <div className="row">
+          <Link className="btn ghost" href={`/instructor/students/${id}`}>
+            ← Profile
+          </Link>
+          <Link className="btn ghost" href="/instructor/students">
+            Students
+          </Link>
+        </div>
       </section>
 
       <div className="panel">

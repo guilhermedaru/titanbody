@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 
 type Student = { id: string; name: string };
@@ -11,7 +12,7 @@ type Program = {
   durationUnit: string;
   durationValue: number;
   dueDate: string | null;
-  student: { name: string };
+  student: { id: string; name: string };
   lists: {
     id: string;
     label: string;
@@ -20,21 +21,35 @@ type Program = {
   }[];
 };
 
+type ListDraft = {
+  label: string;
+  items: { exerciseId: string; series: string; reps: string; comment: string }[];
+};
+
+function emptyList(exercises: Exercise[], label = 'A'): ListDraft {
+  return {
+    label,
+    items: [
+      {
+        exerciseId: exercises[0]?.id ?? '',
+        series: '3',
+        reps: '10-8-6',
+        comment: '',
+      },
+    ],
+  };
+}
+
 export default function ProgramsPage() {
   const [students, setStudents] = useState<Student[]>([]);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
-  const [form, setForm] = useState({
-    studentId: '',
-    name: 'New program',
-    durationUnit: 'weeks',
-    durationValue: '4',
-    listLabel: 'A',
-    exerciseId: '',
-    series: '3',
-    reps: '10-8-6',
-    comment: '',
-  });
+  const [studentId, setStudentId] = useState('');
+  const [name, setName] = useState('Program');
+  const [durationUnit, setDurationUnit] = useState('weeks');
+  const [durationValue, setDurationValue] = useState('4');
+  const [lists, setLists] = useState<ListDraft[]>([]);
+  const [error, setError] = useState('');
 
   async function load() {
     const [s, e, p] = await Promise.all([
@@ -45,44 +60,65 @@ export default function ProgramsPage() {
     setStudents(s);
     setExercises(e);
     setPrograms(p);
-    if (!form.studentId && s[0]) {
-      setForm((f) => ({
-        ...f,
-        studentId: s[0].id,
-        exerciseId: e[0]?.id ?? '',
-      }));
-    }
+    if (!studentId && s[0]) setStudentId(s[0].id);
+    if (!lists.length) setLists([emptyList(e)]);
   }
 
   useEffect(() => {
-    void load().catch(console.error);
+    void load().catch((e) => setError(String(e)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  function updateList(idx: number, patch: Partial<ListDraft>) {
+    setLists((prev) => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
+  }
+
+  function updateItem(
+    listIdx: number,
+    itemIdx: number,
+    patch: Partial<ListDraft['items'][0]>,
+  ) {
+    setLists((prev) =>
+      prev.map((l, i) =>
+        i !== listIdx
+          ? l
+          : {
+              ...l,
+              items: l.items.map((it, j) =>
+                j === itemIdx ? { ...it, ...patch } : it,
+              ),
+            },
+      ),
+    );
+  }
 
   async function onCreate(e: FormEvent) {
     e.preventDefault();
-    await api('/programs', {
-      method: 'POST',
-      body: JSON.stringify({
-        studentId: form.studentId,
-        name: form.name,
-        durationUnit: form.durationUnit,
-        durationValue: Number(form.durationValue),
-        lists: [
-          {
-            label: form.listLabel,
-            items: [
-              {
-                exerciseId: form.exerciseId,
-                series: Number(form.series),
-                reps: form.reps,
-                comment: form.comment || undefined,
-              },
-            ],
-          },
-        ],
-      }),
-    });
-    await load();
+    setError('');
+    try {
+      await api('/programs', {
+        method: 'POST',
+        body: JSON.stringify({
+          studentId,
+          name,
+          durationUnit,
+          durationValue: Number(durationValue),
+          lists: lists.map((l) => ({
+            label: l.label,
+            items: l.items.map((it) => ({
+              exerciseId: it.exerciseId,
+              series: Number(it.series),
+              reps: it.reps,
+              comment: it.comment || undefined,
+            })),
+          })),
+        }),
+      });
+      setLists([emptyList(exercises)]);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Create failed');
+    }
   }
 
   async function completeList(listId: string) {
@@ -97,19 +133,23 @@ export default function ProgramsPage() {
     <div>
       <section className="hero-panel">
         <h1>Training programs</h1>
-        <p>Multiple lists, series/reps, weeks or cycles, completion counts.</p>
+        <p>
+          A program can include multiple lists; each list holds multiple
+          exercises. Prefer creating from the{' '}
+          <Link href="/instructor/students">student profile</Link>.
+        </p>
       </section>
 
+      {error ? <div className="error panel">{error}</div> : null}
+
       <div className="panel">
-        <h2>Create program (starter list)</h2>
+        <h2>Create program</h2>
         <form className="stack" onSubmit={onCreate}>
           <label>
             Student
             <select
-              value={form.studentId}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, studentId: e.target.value }))
-              }
+              value={studentId}
+              onChange={(e) => setStudentId(e.target.value)}
               required
             >
               {students.map((s) => (
@@ -122,8 +162,8 @@ export default function ProgramsPage() {
           <label>
             Name
             <input
-              value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               required
             />
           </label>
@@ -131,10 +171,8 @@ export default function ProgramsPage() {
             <label>
               Duration unit
               <select
-                value={form.durationUnit}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, durationUnit: e.target.value }))
-                }
+                value={durationUnit}
+                onChange={(e) => setDurationUnit(e.target.value)}
               >
                 <option value="weeks">Weeks</option>
                 <option value="cycles">Cycles</option>
@@ -145,70 +183,157 @@ export default function ProgramsPage() {
               <input
                 type="number"
                 min={1}
-                value={form.durationValue}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, durationValue: e.target.value }))
-                }
-              />
-            </label>
-            <label>
-              List label
-              <input
-                value={form.listLabel}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, listLabel: e.target.value }))
-                }
+                value={durationValue}
+                onChange={(e) => setDurationValue(e.target.value)}
               />
             </label>
           </div>
-          <label>
-            Exercise
-            <select
-              value={form.exerciseId}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, exerciseId: e.target.value }))
-              }
-              required
+
+          {lists.map((list, listIdx) => (
+            <div
+              key={listIdx}
+              className="panel"
+              style={{ boxShadow: 'none', margin: 0 }}
             >
-              {exercises.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.name}
-                </option>
+              <div className="row" style={{ justifyContent: 'space-between' }}>
+                <label style={{ flex: 1 }}>
+                  List label
+                  <input
+                    value={list.label}
+                    onChange={(e) =>
+                      updateList(listIdx, { label: e.target.value })
+                    }
+                    required
+                  />
+                </label>
+                {lists.length > 1 ? (
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() =>
+                      setLists((prev) => prev.filter((_, i) => i !== listIdx))
+                    }
+                  >
+                    Remove list
+                  </button>
+                ) : null}
+              </div>
+              {list.items.map((item, itemIdx) => (
+                <div
+                  key={itemIdx}
+                  className="stack"
+                  style={{ marginTop: '0.75rem' }}
+                >
+                  <label>
+                    Exercise
+                    <select
+                      value={item.exerciseId}
+                      onChange={(e) =>
+                        updateItem(listIdx, itemIdx, {
+                          exerciseId: e.target.value,
+                        })
+                      }
+                      required
+                    >
+                      {exercises.map((ex) => (
+                        <option key={ex.id} value={ex.id}>
+                          {ex.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="row">
+                    <label>
+                      Series
+                      <input
+                        type="number"
+                        min={1}
+                        value={item.series}
+                        onChange={(e) =>
+                          updateItem(listIdx, itemIdx, {
+                            series: e.target.value,
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Reps
+                      <input
+                        value={item.reps}
+                        onChange={(e) =>
+                          updateItem(listIdx, itemIdx, {
+                            reps: e.target.value,
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Comment
+                      <input
+                        value={item.comment}
+                        onChange={(e) =>
+                          updateItem(listIdx, itemIdx, {
+                            comment: e.target.value,
+                          })
+                        }
+                      />
+                    </label>
+                    {list.items.length > 1 ? (
+                      <button
+                        type="button"
+                        className="ghost"
+                        onClick={() =>
+                          updateList(listIdx, {
+                            items: list.items.filter((_, i) => i !== itemIdx),
+                          })
+                        }
+                      >
+                        Remove
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
               ))}
-            </select>
-          </label>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() =>
+                  updateList(listIdx, {
+                    items: [
+                      ...list.items,
+                      {
+                        exerciseId: exercises[0]?.id ?? '',
+                        series: '3',
+                        reps: '10',
+                        comment: '',
+                      },
+                    ],
+                  })
+                }
+              >
+                + Exercise on this list
+              </button>
+            </div>
+          ))}
+
           <div className="row">
-            <label>
-              Series
-              <input
-                type="number"
-                min={1}
-                value={form.series}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, series: e.target.value }))
-                }
-              />
-            </label>
-            <label>
-              Reps
-              <input
-                value={form.reps}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, reps: e.target.value }))
-                }
-              />
-            </label>
-          </div>
-          <label>
-            Comment
-            <input
-              value={form.comment}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, comment: e.target.value }))
+            <button
+              type="button"
+              className="ghost"
+              onClick={() =>
+                setLists((prev) => [
+                  ...prev,
+                  emptyList(
+                    exercises,
+                    String.fromCharCode(65 + prev.length),
+                  ),
+                ])
               }
-            />
-          </label>
-          <button type="submit">Create program</button>
+            >
+              + Another list
+            </button>
+            <button type="submit">Create program</button>
+          </div>
         </form>
       </div>
 
@@ -219,7 +344,11 @@ export default function ProgramsPage() {
             <h3>
               {p.name}{' '}
               <span className="muted">
-                · {p.student.name} · {p.durationValue} {p.durationUnit}
+                ·{' '}
+                <Link href={`/instructor/students/${p.student.id}`}>
+                  {p.student.name}
+                </Link>{' '}
+                · {p.durationValue} {p.durationUnit}
                 {p.dueDate
                   ? ` · due ${new Date(p.dueDate).toLocaleDateString('pt-BR')}`
                   : ''}
@@ -230,7 +359,8 @@ export default function ProgramsPage() {
                 <div className="row">
                   <strong>List {list.label}</strong>
                   <span className="muted">
-                    Completions: {list.completions.length}
+                    {list.items.length} exercises · completions{' '}
+                    {list.completions.length}
                   </span>
                   <button
                     type="button"

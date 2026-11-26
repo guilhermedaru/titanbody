@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 
 type Student = { id: string; name: string };
@@ -120,9 +121,11 @@ export default function InstructorMedicalPage() {
   return (
     <div>
       <section className="hero-panel">
-        <h1>Medical history</h1>
+        <h1>Medical templates</h1>
         <p>
-          Default checklist, custom templates, and multiple records per student.
+          Medical history belongs to a student. Manage templates here; fill and
+          review records on each{' '}
+          <Link href="/instructor/students">student profile</Link>.
         </p>
       </section>
 
@@ -161,6 +164,10 @@ export default function InstructorMedicalPage() {
 
       <div className="panel">
         <h2>Fill student record</h2>
+        <p className="muted">
+          Prefer the student profile for day-to-day medical work. Student is
+          required for every record.
+        </p>
         <form className="stack" onSubmit={onFill}>
           <label>
             Student
@@ -176,6 +183,13 @@ export default function InstructorMedicalPage() {
               ))}
             </select>
           </label>
+          {studentId ? (
+            <p className="muted">
+              <Link href={`/instructor/students/${studentId}`}>
+                Open this student&apos;s profile →
+              </Link>
+            </p>
+          ) : null}
           <label>
             Template
             <select
