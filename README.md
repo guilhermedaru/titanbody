@@ -68,6 +68,14 @@ cp .env.example web/.env.local
 npm run dev:web
 ```
 
+### Docker notes (Arch / CachyOS)
+
+1. Your user must be in the `docker` group, then **re-login** (or `newgrp docker`) so `docker compose` can talk to the socket.
+2. The daemon must be running: `sudo systemctl enable --now docker`
+3. If `docker.service` fails with iptables/nftables NAT errors (`CHAIN_ADD failed … PREROUTING`), reset and restart after fixing host nftables/iptables, e.g. `sudo systemctl reset-failed docker && sudo systemctl start docker`. Confirm with `docker info` before `docker compose up -d postgres`.
+
+Compose file credentials match `.env.example` (`titanbody` / `titanbody` on `127.0.0.1:5432`).
+
 ### Seeded demo accounts
 
 | Role       | Email                         | Password    |
