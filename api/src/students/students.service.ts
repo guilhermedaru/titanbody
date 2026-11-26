@@ -9,7 +9,6 @@ import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/auth.types';
 import { requireTenantId } from '../auth/tenant.util';
-import { WhatsAppStubService } from '../notifications/whatsapp-stub.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
 import { UpdatePricingDto } from './dto/update-pricing.dto';
@@ -26,10 +25,7 @@ function slugify(name: string): string {
 
 @Injectable()
 export class StudentsService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly whatsapp: WhatsAppStubService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(user: AuthUser, dto: CreateStudentDto) {
     const tenantId = requireTenantId(user, dto.tenantId);
@@ -83,13 +79,6 @@ export class StudentsService {
       });
 
       return { ...created, user: account };
-    });
-
-    await this.whatsapp.send(dto.whatsapp, {
-      type: 'student_credentials',
-      email,
-      temporaryPassword,
-      studentName: dto.name,
     });
 
     return {

@@ -8,7 +8,6 @@ import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/auth.types';
 import { requireTenantId } from '../auth/tenant.util';
-import { WhatsAppStubService } from '../notifications/whatsapp-stub.service';
 import { CreateCheckInDto } from './dto/create-check-in.dto';
 import { CreateMissedDto } from './dto/create-missed.dto';
 import { ScheduleRepositionDto } from './dto/schedule-reposition.dto';
@@ -16,10 +15,7 @@ import { allowsReposition } from './pricing.util';
 
 @Injectable()
 export class AttendanceService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly whatsapp: WhatsAppStubService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async listCheckIns(
     user: AuthUser,
@@ -137,7 +133,7 @@ export class AttendanceService {
           missedClassId,
         },
         include: {
-          student: { select: { id: true, name: true, whatsapp: true } },
+          student: { select: { id: true, name: true } },
           missedClass: true,
         },
       });
@@ -153,17 +149,6 @@ export class AttendanceService {
       }
 
       return created;
-    });
-
-    await this.whatsapp.send(checkIn.student.whatsapp, {
-      type: isReposition ? 'reposition_check_in' : 'class_check_in',
-      studentId: student.id,
-      checkInId: checkIn.id,
-      checkedInAt: checkIn.checkedInAt,
-      isReposition,
-      missedClassId: missedClassId ?? null,
-      latitude: checkIn.latitude,
-      longitude: checkIn.longitude,
     });
 
     return checkIn;
@@ -193,16 +178,8 @@ export class AttendanceService {
         repositioned: false,
       },
       include: {
-        student: { select: { id: true, name: true, whatsapp: true } },
+        student: { select: { id: true, name: true } },
       },
-    });
-
-    await this.whatsapp.send(missed.student.whatsapp, {
-      type: 'class_missed',
-      studentId: student.id,
-      missedClassId: missed.id,
-      missedAt: missed.missedAt,
-      scheduledRepositionAt: missed.repositionAt,
     });
 
     return missed;
@@ -233,22 +210,13 @@ export class AttendanceService {
       );
     }
 
-    const updated = await this.prisma.missedClass.update({
+    return this.prisma.missedClass.update({
       where: { id: missedId },
       data: { repositionAt: new Date(dto.repositionAt) },
       include: {
-        student: { select: { id: true, name: true, whatsapp: true } },
+        student: { select: { id: true, name: true } },
       },
     });
-
-    await this.whatsapp.send(updated.student.whatsapp, {
-      type: 'reposition_scheduled',
-      studentId: updated.studentId,
-      missedClassId: updated.id,
-      repositionAt: updated.repositionAt,
-    });
-
-    return updated;
   }
 
   private async requireStudent(

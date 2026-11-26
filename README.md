@@ -2,50 +2,47 @@
 
 Personal training and consulting platform focused on wellbeing, health, and success.
 
-**Stack:** NestJS + Prisma API, PostgreSQL, Next.js (App Router) web, Flutter apps (stubs in Phase 0/1).
+**Stack:** NestJS + Prisma API, PostgreSQL, Next.js (App Router) web, Flutter instructor + student apps.
 
-## Phases on this branch (0–2)
+## Phases on this branch (0–5)
 
 ### Phase 0 + 1 — foundations + instructor vertical
 
-- Monorepo layout (`api/`, `web/`, `apps/` stubs)
+- Monorepo layout (`api/`, `web/`, `apps/`)
 - Auth (JWT) with roles `root` | `instructor` | `student` and multi-tenant `tenant_id`
 - Student CRUD with generated access credentials
 - Global + custom exercises with L1/L2 muscle filters
 - Training program CRUD (lists/series/reps, weeks|cycles, completions, due-date alerts)
 - Instructor + student portals with brand tokens
-- WhatsApp **stub** (logs payloads)
 
 ### Phase 2 — pricing + attendance
 
-- Pricing history & control (monthly / hourly / with reposition); instructor pricing UI
-- Check-in with instructor id, datetime, geolocation (browser geo + manual lat/lng fallback)
-- Miss & reposition flows when pricing is `hourly_with_reposition`
-- Student portal: check-ins, missed classes, repositions
+- Pricing history & control (monthly / hourly / with reposition)
+- Check-in with instructor id, datetime, geolocation
+- Miss & reposition when pricing is `hourly_with_reposition`
 
 ### Phase 3 — medical + Flutter apps
 
-- Medical history: default checklist, instructor custom templates, multiple records per student; instructor + student web UIs
-- Flutter instructor app: auth, students, exercises, programs, attendance, medical
-- Flutter student app: profile, programs, attendance, medical; Gain Control tab inactive when module off
-- `GET /entitlements/me` for module gating
+- Medical history templates/records (web + Flutter)
+- Flutter instructor and student apps for Basic flows
 
 ### Phase 4 — Gain Control
 
-- Body measurements over time; period comparison with delta column
-- Entitlement flag per tenant (`PATCH /entitlements/modules`); seed coach with module ON + basic-only coach OFF
-- Web + Flutter instructor/student UIs (inactive when not entitled)
+- Body measurements + period comparison with deltas
+- Module entitlements gating (web + Flutter)
 
-### Deferred (later phases)
+### Phase 5 — Commercial
 
-- Commercial hotpage / module upgrades
-- Real WhatsApp provider
-- Full Flutter device builds (Android SDK / cmake not required for source; `flutter analyze` locally)
+- Public hotpage (`/signup`): select modules, then create instructor account
+- In-app plan/module upgrades (`/instructor/plan`)
+- Root admin (`/admin`): activate / deactivate instructors
+
+**Note:** WhatsApp notification integration was removed from product scope. Student contact fields may still store a WhatsApp number as contact info only.
 
 ## Prerequisites
 
 - Node.js 20+
-- Docker + Docker Compose (for Postgres)
+- Docker + Docker Compose (for Postgres) — optional; any Postgres matching `DATABASE_URL` works
 - npm 10+
 
 ## Quick start
@@ -59,7 +56,6 @@ npm install
 
 # 3. Configure API env
 cp .env.example api/.env
-# defaults use 127.0.0.1:5432 — adjust if needed
 
 # 4. Migrate + seed demo users
 cd api && npx prisma migrate deploy && npx tsx prisma/seed.ts && cd ..
@@ -67,26 +63,28 @@ cd api && npx prisma migrate deploy && npx tsx prisma/seed.ts && cd ..
 # 5. Run API (http://localhost:3001)
 npm run dev:api
 
-# 6. In another terminal — configure web + run (http://localhost:3000)
+# 6. Web (http://localhost:3000)
 cp .env.example web/.env.local
-# ensure NEXT_PUBLIC_API_URL=http://localhost:3001 in web/.env.local
 npm run dev:web
 ```
 
 ### Seeded demo accounts
 
-| Role       | Email                    | Password    |
-|------------|--------------------------|-------------|
-| Root       | `root@titanbody.local`   | `Root123!`  |
-| Instructor | `coach@titanbody.local`  | `Coach123!` |
-| Student    | `aluno@titanbody.local`  | `Aluno123!` |
+| Role       | Email                         | Password    |
+|------------|-------------------------------|-------------|
+| Root       | `root@titanbody.local`        | `Root123!`  |
+| Instructor | `coach@titanbody.local`       | `Coach123!` |
+| Instructor | `coach.basic@titanbody.local` | `Coach123!` |
+| Student    | `aluno@titanbody.local`       | `Aluno123!` |
+
+Hotpage: http://localhost:3000/signup
 
 ## Project layout
 
 ```
 api/     NestJS API + Prisma
-web/     Next.js instructor & student portals
-apps/    Flutter instructor/student stubs (Phase 0/1)
+web/     Next.js (hotpage, instructor, student, admin)
+apps/    Flutter instructor + student
 ```
 
 ## Brand

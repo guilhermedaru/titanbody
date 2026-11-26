@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getSession, login } from '@/lib/api';
 
@@ -15,6 +16,7 @@ export default function HomePage() {
     const session = getSession();
     if (!session) return;
     if (session.user.role === 'student') router.replace('/student');
+    else if (session.user.role === 'root') router.replace('/admin');
     else router.replace('/instructor');
   }, [router]);
 
@@ -25,6 +27,7 @@ export default function HomePage() {
     try {
       const session = await login(email, password);
       if (session.user.role === 'student') router.push('/student');
+      else if (session.user.role === 'root') router.push('/admin');
       else router.push('/instructor');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
@@ -66,7 +69,10 @@ export default function HomePage() {
         </button>
         <p className="muted">
           Demo: coach@titanbody.local / Coach123! · aluno@titanbody.local /
-          Aluno123!
+          Aluno123! · root@titanbody.local / Root123!
+        </p>
+        <p className="muted">
+          New instructor? <Link href="/signup">Subscribe on the hotpage</Link>
         </p>
       </form>
     </div>

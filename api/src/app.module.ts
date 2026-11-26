@@ -9,7 +9,7 @@ import { AttendanceModule } from './attendance/attendance.module';
 import { MedicalModule } from './medical/medical.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
 import { GainControlModule } from './gain-control/gain-control.module';
-import { NotificationsModule } from './notifications/notifications.module';
+import { CommercialModule } from './commercial/commercial.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -24,7 +24,7 @@ import { HealthController } from './health.controller';
     MedicalModule,
     EntitlementsModule,
     GainControlModule,
-    NotificationsModule,
+    CommercialModule,
   ],
   controllers: [HealthController],
 })

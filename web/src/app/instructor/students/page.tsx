@@ -87,7 +87,7 @@ export default function StudentsPage() {
               ['birthday', 'Birthday', 'date'],
               ['cpf', 'CPF (11 digits)'],
               ['phone', 'Phone'],
-              ['whatsapp', 'WhatsApp'],
+              ['whatsapp', 'WhatsApp number (contact)'],
               ['address', 'Address'],
               ['trainingLocation', 'Training location'],
               ['pricingValue', 'Pricing value', 'number'],

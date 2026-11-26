@@ -8,16 +8,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../auth/auth.types';
 import { requireTenantId } from '../auth/tenant.util';
 import { CreateProgramDto } from './dto/create-program.dto';
-import { WhatsAppStubService } from '../notifications/whatsapp-stub.service';
-
 const DUE_ALERT_DAYS = 7;
 
 @Injectable()
 export class ProgramsService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly whatsapp: WhatsAppStubService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(user: AuthUser, dto: CreateProgramDto) {
     if (user.role === Role.student) {
@@ -151,24 +146,10 @@ export class ProgramsService {
       include: { student: true },
     });
 
-    if (notify) {
-      for (const program of programs) {
-        await this.whatsapp.send(program.student.whatsapp, {
-          type: 'program_due_alert',
-          programId: program.id,
-          programName: program.name,
-          dueDate: program.dueDate,
-          daysRemaining: program.dueDate
-            ? Math.ceil(
-                (program.dueDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24),
-              )
-            : null,
-        });
-      }
-    }
-
     return {
       alertWindowDays: DUE_ALERT_DAYS,
+      notified: false,
+      notifyRequested: notify,
       programs: programs.map((p) => ({
         id: p.id,
         name: p.name,
