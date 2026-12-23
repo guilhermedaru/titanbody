@@ -254,6 +254,26 @@ button:disabled {
   margin-bottom: 0.25rem;
 }
 
+.exercise-media {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  max-height: 280px;
+  object-fit: contain;
+  background: color-mix(in srgb, var(--brand) 8%, var(--surface));
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--brand) 12%, transparent);
+}
+
+.exercise-media.compact {
+  max-width: 96px;
+  max-height: 72px;
+}
+
+.exercise-thumb-cell {
+  width: 110px;
+}
+
 @media (max-width: 640px) {
   .topbar {
     flex-direction: column;

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,6 +47,14 @@ class ApiClient {
 
   bool get isLoggedIn => _token != null;
 
+  String? mediaUrl(String? gifUrl) {
+    if (gifUrl == null || gifUrl.isEmpty) return null;
+    if (gifUrl.startsWith('http://') || gifUrl.startsWith('https://')) {
+      return gifUrl;
+    }
+    return '$baseUrl${gifUrl.startsWith('/') ? gifUrl : '/$gifUrl'}';
+  }
+
   Future<dynamic> get(String path) async {
     final res = await http.get(
       Uri.parse('$baseUrl$path'),
@@ -77,6 +86,26 @@ class ApiClient {
       Uri.parse('$baseUrl$path'),
       headers: _headers(),
     );
+    return _decode(res);
+  }
+
+  Future<dynamic> uploadMedia(
+    String exerciseId,
+    Uint8List bytes,
+    String filename,
+  ) async {
+    final req = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/exercises/$exerciseId/media'),
+    );
+    if (_token != null) {
+      req.headers['Authorization'] = 'Bearer $_token';
+    }
+    req.files.add(
+      http.MultipartFile.fromBytes('file', bytes, filename: filename),
+    );
+    final streamed = await req.send();
+    final res = await http.Response.fromStream(streamed);
     return _decode(res);
   }
 

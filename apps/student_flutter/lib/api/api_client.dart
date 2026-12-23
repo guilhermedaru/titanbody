@@ -46,6 +46,14 @@ class ApiClient {
 
   bool get isLoggedIn => _token != null;
 
+  String? mediaUrl(String? gifUrl) {
+    if (gifUrl == null || gifUrl.isEmpty) return null;
+    if (gifUrl.startsWith('http://') || gifUrl.startsWith('https://')) {
+      return gifUrl;
+    }
+    return '$baseUrl${gifUrl.startsWith('/') ? gifUrl : '/$gifUrl'}';
+  }
+
   Future<dynamic> get(String path) async {
     final res = await http.get(
       Uri.parse('$baseUrl$path'),

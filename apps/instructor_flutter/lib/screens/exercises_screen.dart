@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../api/api_client.dart';
+import 'exercise_detail_screen.dart';
 import 'exercise_form_screen.dart';
 
 class ExercisesScreen extends StatefulWidget {
@@ -147,7 +148,20 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                         ? '${parent['name']} → ${mg?['name']}'
                         : (mg?['name'] ?? '');
                     final custom = e['tenantId'] != null;
+                    final gifUrl = e['gifUrl'] as String?;
                     return ListTile(
+                      leading: gifUrl != null
+                          ? SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: Image.network(
+                                widget.api.mediaUrl(gifUrl)!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    const Icon(Icons.fitness_center),
+                              ),
+                            )
+                          : const Icon(Icons.fitness_center),
                       title: Text(e['name'] as String),
                       subtitle: Text(
                         '$muscle · ${custom ? 'Custom' : 'Global'}\n${e['description']}',
@@ -159,7 +173,18 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                               onPressed: () => _openForm(exercise: e),
                             )
                           : null,
-                      onTap: custom ? () => _openForm(exercise: e) : null,
+                      onTap: () async {
+                        final changed = await Navigator.push<bool>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ExerciseDetailScreen(
+                              api: widget.api,
+                              exerciseId: e['id'] as String,
+                            ),
+                          ),
+                        );
+                        setState(() => future = _load());
+                      },
                     );
                   },
                 );

@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { api } from '@/lib/api';
+import { ExerciseMedia } from '@/components/ExerciseMedia';
 
 type Program = {
   id: string;
@@ -17,7 +19,7 @@ type Program = {
       series: number;
       reps: string;
       comment: string | null;
-      exercise: { name: string; description: string };
+      exercise: { id: string; name: string; description: string; gifUrl?: string | null };
     }[];
   }[];
 };
@@ -73,11 +75,22 @@ export default function StudentProgramsPage() {
               </div>
               <ul>
                 {list.items.map((item, idx) => (
-                  <li key={idx}>
-                    <strong>{item.exercise.name}</strong> — {item.series}×
-                    {item.reps}
+                  <li key={idx} style={{ marginBottom: '0.75rem' }}>
+                    <Link href={`/student/exercises/${item.exercise.id}`}>
+                      <strong>{item.exercise.name}</strong>
+                    </Link>{' '}
+                    — {item.series}×{item.reps}
                     {item.comment ? ` · ${item.comment}` : ''}
                     <div className="muted">{item.exercise.description}</div>
+                    {item.exercise.gifUrl ? (
+                      <div style={{ marginTop: '0.5rem' }}>
+                        <ExerciseMedia
+                          gifUrl={item.exercise.gifUrl}
+                          alt={item.exercise.name}
+                          compact
+                        />
+                      </div>
+                    ) : null}
                   </li>
                 ))}
               </ul>

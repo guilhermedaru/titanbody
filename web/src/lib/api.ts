@@ -1,4 +1,15 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
+export function mediaUrl(gifUrl?: string | null): string | null {
+  if (!gifUrl) return null;
+  if (/^https?:\/\//i.test(gifUrl)) return gifUrl;
+  return `${API_URL}${gifUrl.startsWith('/') ? gifUrl : `/${gifUrl}`}`;
+}
+
+export function isVideoMedia(gifUrl?: string | null): boolean {
+  if (!gifUrl) return false;
+  return /\.(mp4|webm)(\?|$)/i.test(gifUrl);
+}
 
 export type AuthSession = {
   accessToken: string;
@@ -53,6 +64,24 @@ export async function api<T>(
   }
   if (res.status === 204) {
     return undefined as T;
+  }
+  return res.json() as Promise<T>;
+}
+
+export async function apiForm<T>(path: string, form: FormData): Promise<T> {
+  const session = getSession();
+  const headers = new Headers();
+  if (session?.accessToken) {
+    headers.set('Authorization', `Bearer ${session.accessToken}`);
+  }
+  const res = await fetch(`${API_URL}${path}`, {
+    method: 'POST',
+    headers,
+    body: form,
+  });
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(body || res.statusText);
   }
   return res.json() as Promise<T>;
 }

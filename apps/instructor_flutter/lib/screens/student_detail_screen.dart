@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import 'student_form_screen.dart';
 import 'program_form_screen.dart';
+import 'exercise_detail_screen.dart';
 
 class StudentDetailScreen extends StatefulWidget {
   const StudentDetailScreen({
@@ -160,10 +161,32 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
-                                  for (final it in items)
-                                    Text(
-                                      '• ${(it as Map)['exercise']?['name'] ?? '?'} — ${it['series']}×${it['reps']}',
-                                    ),
+                                  for (final rawItem in items)
+                                    Builder(builder: (context) {
+                                      final it = rawItem as Map;
+                                      final exercise = it['exercise'] as Map?;
+                                      return ListTile(
+                                        contentPadding: EdgeInsets.zero,
+                                        dense: true,
+                                        title: Text(
+                                          '• ${exercise?['name'] ?? '?'} — ${it['series']}×${it['reps']}',
+                                        ),
+                                        trailing: const Icon(Icons.chevron_right),
+                                        onTap: exercise?['id'] == null
+                                            ? null
+                                            : () => Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        ExerciseDetailScreen(
+                                                      api: widget.api,
+                                                      exerciseId: exercise!['id']
+                                                          as String,
+                                                    ),
+                                                  ),
+                                                ),
+                                      );
+                                    }),
                                 ],
                               ),
                             );

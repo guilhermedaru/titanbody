@@ -12,6 +12,7 @@ Personal training and consulting platform focused on wellbeing, health, and succ
 - Auth (JWT) with roles `root` | `instructor` | `student` and multi-tenant `tenant_id`
 - Student CRUD with generated access credentials
 - Global + custom exercises with L1/L2 muscle filters
+- Exercise execution media (GIF preferred; MP4/WebM also accepted) uploaded to the API and served from `/uploads/`
 - Training program CRUD (lists/series/reps, weeks|cycles, completions, due-date alerts)
 - Instructor + student portals with brand tokens
 
@@ -86,6 +87,10 @@ Compose file credentials match `.env.example` (`titanbody` / `titanbody` on `127
 | Student    | `aluno@titanbody.local`       | `Aluno123!` |
 
 Hotpage: http://localhost:3000/signup
+
+### Exercise execution media
+
+Instructors attach a GIF (or MP4/WebM) when creating or editing a custom exercise. The API stores files under `api/uploads/` (override with `UPLOADS_DIR`) and serves them at `http://localhost:3001/uploads/...`. Seeded samples: Back Squat, Bench Press, and the custom Band Glute Bridge.
 
 ## Project layout
 

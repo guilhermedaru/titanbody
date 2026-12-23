@@ -1,4 +1,5 @@
-import { IsOptional, IsString, IsUrl, MinLength } from 'class-validator';
+import { IsOptional, IsString, MinLength } from 'class-validator';
+import { IsGifUrl } from './gif-url.validator';
 
 export class CreateExerciseDto {
   @IsString()
@@ -13,7 +14,7 @@ export class CreateExerciseDto {
   muscleGroupId!: string;
 
   @IsOptional()
-  @IsUrl()
+  @IsGifUrl()
   gifUrl?: string;
 
   @IsOptional()

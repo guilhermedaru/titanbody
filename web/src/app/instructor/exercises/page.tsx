@@ -1,7 +1,9 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/api';
+import Link from 'next/link';
+import { api, apiForm } from '@/lib/api';
+import { ExerciseMedia } from '@/components/ExerciseMedia';
 
 type MuscleGroup = {
   id: string;
@@ -13,6 +15,7 @@ type Exercise = {
   id: string;
   name: string;
   description: string;
+  gifUrl: string | null;
   tenantId: string | null;
   muscleGroup: {
     id: string;
@@ -33,6 +36,9 @@ export default function ExercisesPage() {
     name: '',
     description: '',
   });
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [fileKey, setFileKey] = useState(0);
+  const [error, setError] = useState('');
 
   const l2Options = useMemo(
     () => groups.find((g) => g.id === l1)?.children ?? [],
@@ -61,20 +67,32 @@ export default function ExercisesPage() {
 
   async function onCreate(e: FormEvent) {
     e.preventDefault();
+    setError('');
     const muscleGroupId = formL2 || formL1;
     if (!muscleGroupId) return;
-    await api('/exercises', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: form.name,
-        description: form.description,
-        muscleGroupId,
-      }),
-    });
-    setForm({ name: '', description: '' });
-    setFormL1('');
-    setFormL2('');
-    await load();
+    try {
+      const created = await api<Exercise>('/exercises', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: form.name,
+          description: form.description,
+          muscleGroupId,
+        }),
+      });
+      if (mediaFile) {
+        const body = new FormData();
+        body.append('file', mediaFile);
+        await apiForm(`/exercises/${created.id}/media`, body);
+      }
+      setForm({ name: '', description: '' });
+      setFormL1('');
+      setFormL2('');
+      setMediaFile(null);
+      setFileKey((k) => k + 1);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create exercise');
+    }
   }
 
   return (
@@ -132,6 +150,7 @@ export default function ExercisesPage() {
 
       <div className="panel">
         <h2>Add custom exercise</h2>
+        {error ? <div className="error">{error}</div> : null}
         <form className="stack" onSubmit={onCreate}>
           <label>
             Name
@@ -150,6 +169,18 @@ export default function ExercisesPage() {
               }
               required
             />
+          </label>
+          <label>
+            Execution GIF or video
+            <input
+              key={fileKey}
+              type="file"
+              accept="image/gif,video/mp4,video/webm,.gif,.mp4,.webm"
+              onChange={(e) => setMediaFile(e.target.files?.[0] ?? null)}
+            />
+            <span className="muted">
+              GIF preferred (max 8 MB). MP4/WebM also accepted (max 20 MB).
+            </span>
           </label>
           <div className="row">
             <label>
@@ -196,6 +227,7 @@ export default function ExercisesPage() {
         <table className="table">
           <thead>
             <tr>
+              <th>Media</th>
               <th>Name</th>
               <th>Muscle</th>
               <th>Scope</th>
@@ -204,8 +236,15 @@ export default function ExercisesPage() {
           <tbody>
             {exercises.map((ex) => (
               <tr key={ex.id}>
+                <td className="exercise-thumb-cell">
+                  <Link href={`/instructor/exercises/${ex.id}`}>
+                    <ExerciseMedia gifUrl={ex.gifUrl} alt={ex.name} compact />
+                  </Link>
+                </td>
                 <td>
-                  <strong>{ex.name}</strong>
+                  <Link href={`/instructor/exercises/${ex.id}`}>
+                    <strong>{ex.name}</strong>
+                  </Link>
                   <div className="muted">{ex.description}</div>
                 </td>
                 <td>
