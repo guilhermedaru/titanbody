@@ -37,7 +37,7 @@ type Program = {
       series: number;
       reps: string;
       comment?: string | null;
-      exercise: { name: string };
+      exercise: { id: string; name: string };
     }[];
   }[];
 };
@@ -391,7 +391,10 @@ export default function StudentProfilePage() {
                 <ul>
                   {list.items.map((item, idx) => (
                     <li key={idx}>
-                      {item.exercise.name} — {item.series}×{item.reps}
+                      <Link href={`/instructor/exercises/${item.exercise.id}`}>
+                        {item.exercise.name}
+                      </Link>{' '}
+                      — {item.series}×{item.reps}
                       {item.comment ? ` (${item.comment})` : ''}
                     </li>
                   ))}

@@ -7,9 +7,13 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { Role } from '@prisma/client';
+import { memoryStorage } from 'multer';
 import { ExercisesService } from './exercises.service';
 import { CreateExerciseDto } from './dto/create-exercise.dto';
 import { UpdateExerciseDto } from './dto/update-exercise.dto';
@@ -18,6 +22,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/auth.types';
+import { UPLOAD_MAX_BYTES } from './exercise-media';
 
 @Controller()
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -47,6 +52,12 @@ export class ExercisesController {
     });
   }
 
+  @Get('exercises/:id')
+  @Roles(Role.root, Role.instructor, Role.student)
+  getOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.exercises.findOne(user, id);
+  }
+
   @Post('exercises')
   @Roles(Role.root, Role.instructor)
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateExerciseDto) {
@@ -61,6 +72,33 @@ export class ExercisesController {
     @Body() dto: UpdateExerciseDto,
   ) {
     return this.exercises.update(user, id, dto);
+  }
+
+  @Post('exercises/:id/media')
+  @Roles(Role.root, Role.instructor)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: UPLOAD_MAX_BYTES },
+    }),
+  )
+  uploadMedia(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+    @Query('tenantId') tenantId?: string,
+  ) {
+    return this.exercises.uploadMedia(user, id, file, tenantId);
+  }
+
+  @Delete('exercises/:id/media')
+  @Roles(Role.root, Role.instructor)
+  clearMedia(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Query('tenantId') tenantId?: string,
+  ) {
+    return this.exercises.clearMedia(user, id, tenantId);
   }
 
   @Delete('exercises/:id')

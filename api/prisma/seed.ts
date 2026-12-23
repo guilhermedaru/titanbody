@@ -60,6 +60,7 @@ async function main() {
       description: 'Barbell back squat. Brace core, sit between hips.',
       muscleGroupId: quads.id,
       tenantId: null,
+      gifUrl: '/uploads/seed/back-squat.gif',
     },
   });
   await prisma.exercise.create({
@@ -76,6 +77,7 @@ async function main() {
       description: 'Flat barbell press. Control eccentric.',
       muscleGroupId: pecs.id,
       tenantId: null,
+      gifUrl: '/uploads/seed/bench-press.gif',
     },
   });
   await prisma.exercise.create({
@@ -158,6 +160,7 @@ async function main() {
       description: 'Tenant-custom glute bridge with band.',
       muscleGroupId: quads.id,
       tenantId: instructor.id,
+      gifUrl: '/uploads/seed/glute-bridge.gif',
     },
   });
 

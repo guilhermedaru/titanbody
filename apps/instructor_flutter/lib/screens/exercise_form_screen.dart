@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../api/api_client.dart';
+import '../widgets/exercise_media.dart';
 
 class ExerciseFormScreen extends StatefulWidget {
   const ExerciseFormScreen({
@@ -24,6 +27,9 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
   bool loading = true;
   bool saving = false;
   String? error;
+  String? existingGifUrl;
+  Uint8List? mediaBytes;
+  String? mediaName;
 
   bool get isEdit => widget.exercise != null;
 
@@ -51,6 +57,7 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
       if (ex != null) {
         name.text = ex['name'] as String? ?? '';
         description.text = ex['description'] as String? ?? '';
+        existingGifUrl = ex['gifUrl'] as String?;
         final mgMap = ex['muscleGroup'] as Map<String, dynamic>?;
         final parent = mgMap?['parent'] as Map<String, dynamic>?;
         if (parent != null) {
@@ -80,6 +87,26 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
     super.dispose();
   }
 
+  Future<void> _pickMedia() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['gif', 'mp4', 'webm'],
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return;
+    final file = result.files.first;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      setState(() => error = 'Could not read the selected file');
+      return;
+    }
+    setState(() {
+      mediaBytes = bytes;
+      mediaName = file.name;
+      error = null;
+    });
+  }
+
   Future<void> _save() async {
     final muscleGroupId = l2 ?? l1;
     if (muscleGroupId == null) {
@@ -96,10 +123,17 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
       'muscleGroupId': muscleGroupId,
     };
     try {
+      late final String id;
       if (isEdit) {
-        await widget.api.patch('/exercises/${widget.exercise!['id']}', body);
+        id = widget.exercise!['id'] as String;
+        await widget.api.patch('/exercises/$id', body);
       } else {
-        await widget.api.post('/exercises', body);
+        final created =
+            await widget.api.post('/exercises', body) as Map<String, dynamic>;
+        id = created['id'] as String;
+      }
+      if (mediaBytes != null && mediaName != null) {
+        await widget.api.uploadMedia(id, mediaBytes!, mediaName!);
       }
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -162,6 +196,23 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
                 ),
             ],
             onChanged: (v) => setState(() => l2 = v),
+          ),
+          const SizedBox(height: 16),
+          Text('Execution GIF or video', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          if (mediaBytes == null)
+            ExerciseMediaView(api: widget.api, gifUrl: existingGifUrl, height: 160)
+          else
+            Text('Selected: $mediaName'),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: saving ? null : _pickMedia,
+            icon: const Icon(Icons.attach_file),
+            label: Text(mediaName == null ? 'Choose GIF, MP4, or WebM' : 'Change file'),
+          ),
+          Text(
+            'GIF preferred (max 8 MB). MP4/WebM also accepted (max 20 MB).',
+            style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12),
           ),
           if (error != null) ...[
             const SizedBox(height: 12),

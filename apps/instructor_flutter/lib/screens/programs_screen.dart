@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../api/api_client.dart';
+import 'exercise_detail_screen.dart';
 import 'program_form_screen.dart';
 
 class ProgramsScreen extends StatefulWidget {
@@ -97,19 +98,51 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                       final completions =
                           (list['completions'] as List<dynamic>? ?? []).length;
                       final items = list['items'] as List<dynamic>? ?? [];
-                      return ListTile(
-                        title: Text('List ${list['label']} (${items.length} exercises)'),
-                        subtitle: Text(
-                          [
-                            'Completions: $completions',
-                            for (final it in items)
-                              '${(it as Map)['exercise']?['name'] ?? '?'} ${it['series']}×${it['reps']}',
-                          ].join('\n'),
-                        ),
-                        isThreeLine: true,
-                        trailing: TextButton(
-                          onPressed: () => _complete(list['id'] as String),
-                          child: const Text('Done'),
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                'List ${list['label']} (${items.length} exercises)',
+                              ),
+                              subtitle: Text('Completions: $completions'),
+                              trailing: TextButton(
+                                onPressed: () =>
+                                    _complete(list['id'] as String),
+                                child: const Text('Done'),
+                              ),
+                            ),
+                            for (final rawItem in items)
+                              Builder(builder: (context) {
+                                final it = rawItem as Map<String, dynamic>;
+                                final exercise =
+                                    it['exercise'] as Map<String, dynamic>?;
+                                return ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  dense: true,
+                                  title: Text(
+                                    '${exercise?['name'] ?? '?'} ${it['series']}×${it['reps']}',
+                                  ),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: exercise?['id'] == null
+                                      ? null
+                                      : () => Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  ExerciseDetailScreen(
+                                                api: widget.api,
+                                                exerciseId:
+                                                    exercise!['id'] as String,
+                                              ),
+                                            ),
+                                          ),
+                                );
+                              }),
+                          ],
                         ),
                       );
                     }),

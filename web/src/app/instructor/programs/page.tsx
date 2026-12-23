@@ -17,7 +17,11 @@ type Program = {
     id: string;
     label: string;
     completions: unknown[];
-    items: { series: number; reps: string; exercise: { name: string } }[];
+    items: {
+      series: number;
+      reps: string;
+      exercise: { id: string; name: string };
+    }[];
   }[];
 };
 
@@ -373,7 +377,10 @@ export default function ProgramsPage() {
                 <ul>
                   {list.items.map((item, idx) => (
                     <li key={idx}>
-                      {item.exercise.name} — {item.series}×{item.reps}
+                      <Link href={`/instructor/exercises/${item.exercise.id}`}>
+                        {item.exercise.name}
+                      </Link>{' '}
+                      — {item.series}×{item.reps}
                     </li>
                   ))}
                 </ul>

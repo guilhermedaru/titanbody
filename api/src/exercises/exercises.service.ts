@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -9,6 +10,11 @@ import { AuthUser } from '../auth/auth.types';
 import { requireTenantId } from '../auth/tenant.util';
 import { CreateExerciseDto } from './dto/create-exercise.dto';
 import { UpdateExerciseDto } from './dto/update-exercise.dto';
+import {
+  assertAllowedMedia,
+  deleteLocalMedia,
+  saveExerciseMedia,
+} from './exercise-media';
 
 @Injectable()
 export class ExercisesService {
@@ -82,6 +88,20 @@ export class ExercisesService {
     });
   }
 
+  async findOne(user: AuthUser, id: string) {
+    const exercise = await this.prisma.exercise.findUnique({
+      where: { id },
+      include: {
+        muscleGroup: { include: { parent: true } },
+      },
+    });
+    if (!exercise) {
+      throw new NotFoundException('Exercise not found');
+    }
+    this.assertCanView(user, exercise.tenantId);
+    return exercise;
+  }
+
   async createCustom(user: AuthUser, dto: CreateExerciseDto) {
     if (user.role === Role.student) {
       throw new ForbiddenException();
@@ -96,25 +116,19 @@ export class ExercisesService {
         muscleGroupId: dto.muscleGroupId,
         tenantId,
       },
+      include: {
+        muscleGroup: { include: { parent: true } },
+      },
     });
   }
 
   async update(user: AuthUser, id: string, dto: UpdateExerciseDto) {
-    const exercise = await this.prisma.exercise.findUnique({ where: { id } });
-    if (!exercise) {
-      throw new NotFoundException('Exercise not found');
-    }
-    if (exercise.tenantId === null && user.role !== Role.root) {
-      throw new ForbiddenException('Only root can edit global exercises');
-    }
-    if (exercise.tenantId) {
-      const tenantId = requireTenantId(user, dto.tenantId);
-      if (exercise.tenantId !== tenantId && user.role !== Role.root) {
-        throw new ForbiddenException();
-      }
-    }
+    const exercise = await this.requireEditable(user, id, dto.tenantId);
     if (dto.muscleGroupId) {
       await this.assertMuscleGroup(dto.muscleGroupId);
+    }
+    if (dto.gifUrl !== undefined && dto.gifUrl !== exercise.gifUrl) {
+      deleteLocalMedia(exercise.gifUrl);
     }
     return this.prisma.exercise.update({
       where: { id },
@@ -124,16 +138,64 @@ export class ExercisesService {
         gifUrl: dto.gifUrl,
         muscleGroupId: dto.muscleGroupId,
       },
+      include: {
+        muscleGroup: { include: { parent: true } },
+      },
+    });
+  }
+
+  async uploadMedia(
+    user: AuthUser,
+    id: string,
+    file: { buffer: Buffer; mimetype?: string } | undefined,
+    tenantIdQuery?: string,
+  ) {
+    if (!file?.buffer?.length) {
+      throw new BadRequestException('Media file is required');
+    }
+    const exercise = await this.requireEditable(user, id, tenantIdQuery);
+    const detected = assertAllowedMedia(file.buffer, file.mimetype);
+    const gifUrl = saveExerciseMedia(file.buffer, detected.ext);
+    deleteLocalMedia(exercise.gifUrl);
+    return this.prisma.exercise.update({
+      where: { id },
+      data: { gifUrl },
+      include: {
+        muscleGroup: { include: { parent: true } },
+      },
+    });
+  }
+
+  async clearMedia(user: AuthUser, id: string, tenantIdQuery?: string) {
+    const exercise = await this.requireEditable(user, id, tenantIdQuery);
+    deleteLocalMedia(exercise.gifUrl);
+    return this.prisma.exercise.update({
+      where: { id },
+      data: { gifUrl: null },
+      include: {
+        muscleGroup: { include: { parent: true } },
+      },
     });
   }
 
   async remove(user: AuthUser, id: string, tenantIdQuery?: string) {
+    const exercise = await this.requireEditable(user, id, tenantIdQuery);
+    deleteLocalMedia(exercise.gifUrl);
+    await this.prisma.exercise.delete({ where: { id } });
+    return { ok: true };
+  }
+
+  private async requireEditable(
+    user: AuthUser,
+    id: string,
+    tenantIdQuery?: string,
+  ) {
     const exercise = await this.prisma.exercise.findUnique({ where: { id } });
     if (!exercise) {
       throw new NotFoundException('Exercise not found');
     }
     if (exercise.tenantId === null && user.role !== Role.root) {
-      throw new ForbiddenException('Only root can delete global exercises');
+      throw new ForbiddenException('Only root can edit global exercises');
     }
     if (exercise.tenantId) {
       const tenantId = requireTenantId(user, tenantIdQuery);
@@ -141,8 +203,14 @@ export class ExercisesService {
         throw new ForbiddenException();
       }
     }
-    await this.prisma.exercise.delete({ where: { id } });
-    return { ok: true };
+    return exercise;
+  }
+
+  private assertCanView(user: AuthUser, tenantId: string | null) {
+    if (user.role === Role.root) return;
+    if (tenantId === null) return;
+    if (user.tenantId && user.tenantId === tenantId) return;
+    throw new ForbiddenException();
   }
 
   private async assertMuscleGroup(id: string) {

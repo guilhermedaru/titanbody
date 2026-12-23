@@ -45,5 +45,7 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Titanbody needs photo library access to attach exercise execution GIFs and videos.</string>
 </dict>
 </plist>
